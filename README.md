@@ -62,6 +62,7 @@ sign-up page.
 | Auth | Keycloak (`keycloak-js`, OIDC Code + PKCE S256) |
 | Icons | lucide-react |
 | Lint | oxlint |
+| Unit tests | Vitest + Testing Library (jsdom) |
 | E2E | Playwright + axe-core |
 | Runtime | Node 24, npm only |
 
@@ -85,7 +86,8 @@ frontend/
 ├── tests/                # Playwright, against the real stack
 ├── Dockerfile            # multi-stage build → Nginx
 ├── playwright.config.ts
-└── vite.config.ts
+├── vite.config.ts
+└── vitest.config.ts
 ```
 
 Routes: `/` (home — a search box and the category buckets), `/products` (the
@@ -113,6 +115,8 @@ npm run dev          # Vite dev server on :3000 with hot reload
 npm run build        # tsc -b && vite build → dist/
 npm run preview      # serve the built bundle locally
 npm run lint         # oxlint --deny-warnings
+npm test             # Vitest unit tests
+npm run test:coverage  # unit tests + coverage/lcov.info
 npm run test:e2e     # Playwright — needs the live stack
 npm run test:e2e:ui  # Playwright UI mode
 ```
@@ -200,7 +204,16 @@ OpenID Connect **Authorization Code + PKCE S256** through `keycloak-js`
 
 ## Testing
 
-`tests/` holds a Playwright suite that drives the **real stack** — real Keycloak,
+Two layers, for two different questions.
+
+**Unit tests** (Vitest, `src/**/*.test.ts(x)`) pin each module's own contract
+in isolation: the path and options every feature `api.ts` sends, how
+`src/lib/api.ts` normalises both error envelopes, 429 and 503, which errors the
+query client retries, the shopper copy for each code, and the shared
+components' accessible output. They mock `apiFetch` or keycloak-js on purpose,
+run in CI on every pull request, and feed SonarQube's coverage figure.
+
+**End-to-end tests:** `tests/` holds a Playwright suite that drives the **real stack** — real Keycloak,
 the real edge, real services. There are no request mocks, deliberately: a suite
 that passes against fixtures says nothing about whether the shop works. It places
 a real order.
@@ -209,7 +222,7 @@ Each spec establishes its own starting state rather than inheriting the previous
 one's, because they share one demo account. Every screen is also scanned with
 axe-core; serious and critical violations fail the run.
 
-CI runs **lint and build only** — it has no stack to test against. The E2E suite
+CI runs lint, build and the unit tests — it has no stack for the E2E suite, which
 runs as part of the homelab local-stack release audit, which is the gate that
 blocks a release tag.
 

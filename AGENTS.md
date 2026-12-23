@@ -18,10 +18,19 @@ npm run dev        # Vite dev server on :3000, hot reload
 npm run build      # tsc -b && vite build → dist/
 npm run preview    # serve the built bundle locally
 npm run lint       # oxlint --deny-warnings
+npm test           # Vitest unit tests (jsdom), no stack needed
+npm run test:coverage  # the same, writing coverage/lcov.info for SonarQube
 npm run test:e2e   # Playwright — REQUIRES the local stack to be running
 ```
 
-- CI on PRs runs lint and build (`.github/workflows/check.yml`). Keep it green.
+- CI on PRs runs lint, build and `npm run test:coverage`
+  (`.github/workflows/check.yml`); the `sonar` job imports the LCOV report.
+  Keep it green.
+- Unit tests sit beside the module as `*.test.ts(x)`. A feature `api.ts` test
+  mocks `apiFetch` and asserts the path and options it sends: that is the
+  module's contract. `src/test/` holds the setup and shared helpers. Coverage
+  excludes generated and bootstrap code (`vitest.config.ts`); the `sonar` job's
+  `coverage-exclusions` mirror that list, so change both together.
 - **CI does not run the E2E suite** and cannot: it needs the live stack. The
   suite runs in the homelab local-stack release audit instead.
 - **There is no mock mode.** It was removed with RFC-0025: both the in-app mock
@@ -150,6 +159,7 @@ frontend/
 │   ├── index.css         # Tailwind v4 theme tokens (oklch, :root + .dark)
 │   └── main.tsx          # entry: theme, auth init, router, QueryClient
 ├── tests/                # Playwright, against the REAL stack
+├── vitest.config.ts      # unit tests: jsdom, coverage include/exclude
 ├── index.html
 ├── vite.config.ts        # router plugin BEFORE react(), then tailwind
 ├── Dockerfile            # multi-stage build → Nginx static serve
