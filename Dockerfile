@@ -61,8 +61,10 @@ FROM nginx:1.31.11-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e72
 # package list — e.g. libcrypto3/libssl3 (CVE-2026-45447) and libxml2
 # (CVE-2026-6732) all ship fixes in the Alpine index. CI builds from a registry
 # layer cache, which reuses this layer until the instruction text changes, so
-# a newly fixed CVE is named here: pcre2 10.49-r0 fixes CVE-2026-103111.
-RUN apk -U --no-cache upgrade && apk add --no-cache --upgrade pcre2
+# a newly fixed CVE is named here: pcre2 10.49-r0 fixes CVE-2026-103111; busybox 1.37.0-r35 fixes
+# CVE-2026-38754 and CVE-2026-124747 (busybox, busybox-binsh, ssl_client).
+RUN apk -U --no-cache upgrade \
+    && apk add --no-cache --upgrade pcre2 busybox busybox-binsh ssl_client
 
 # Remove default nginx static assets
 RUN rm -rf /usr/share/nginx/html/*
